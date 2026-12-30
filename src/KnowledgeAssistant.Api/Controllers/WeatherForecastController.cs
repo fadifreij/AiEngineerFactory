@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace KnoledgeAssistant.Api.Controllers;
+namespace KnowledgeAssistant.Api.Controllers;
 
 [ApiController]
 [Route("[controller]")]
