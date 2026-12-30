@@ -251,7 +251,7 @@ Separates stable agent instructions from detailed, reviewable policies and prote
 
 ### DEC-007: SQL Server 2025 Express with VECTOR for planned search
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Date:** 2026-12-30
 
@@ -261,24 +261,34 @@ Separates stable agent instructions from detailed, reviewable policies and prote
 
 **Decision:**
 
-Propose SQL Server 2025 Express with `VECTOR` as the intended persistence and vector-search store, subject to human confirmation and approval before introducing any dependency or configuration.
+Adopt SQL Server 2025 Express with `VECTOR` as the persistence and vector-search store. Target local instance is `localhost\SQLEXPRESS` (version `17.0.1000.7`, Express Edition). The default instance `localhost` (SQL Server 2019, `15.0`) **must not be used**. This decision approves the **choice of database only** — new packages are **not** approved by it and still require explicit human approval (`GUARDRAILS.md` section 3; `WORKFLOW.md` section 7). Closes OD-008.
+
+*Original proposal text (2026-12-30, preserved for traceability):* "Propose SQL Server 2025 Express with `VECTOR` as the intended persistence and vector-search store, subject to human confirmation and approval before introducing any dependency or configuration."
 
 **Alternatives Considered:**
 
 - A separate vector database: considered but not selected because it adds infrastructure and dependency scope; remains an option if human review finds SQL Server VECTOR insufficient.
-- Deferring persistence technology choice until implementation: rejected as a proposal target, though final confirmation is still open.
+- Deferring persistence technology choice until implementation: rejected as a proposal target, though final confirmation is still open. *(Resolved 2026-12-30: human confirmed the choice; OD-008 closed — see confirmation evidence below.)*
+- Default instance `localhost` (SQL Server 2019): rejected — it is version `15.0`, has no `VECTOR` type, and holds unrelated databases.
 
 **Rationale:**
 
-Consolidates relational and vector search on a single SQL Server platform while keeping the decision explicitly open until confirmed and approved.
+Consolidates relational and vector search on a single SQL Server platform. Originally proposed subject to human confirmation; confirmed by the human on 2026-12-30 with `VECTOR_DISTANCE` verified working on the target Express instance.
 
 **Consequences:**
 
 - Benefits: single data platform for Database Search and PDF/vector search.
-- Limitations: not reflected in code or configuration; `AGENTS.md` does not yet mention 2025 Express or VECTOR.
-- Risks: requires approval for new NuGet dependencies and security/authorization design before implementation (`GUARDRAILS.md` sections 3, 4, 5).
+- Limitations: not reflected in code or configuration yet (no SQL Server NuGet packages, connection strings, `DbContext`, or vector configuration exist in the repository); `AGENTS.md` sections 1–2 describe SQL Server generically as planned.
+- Scope boundary: database choice only. Every new NuGet/npm package still requires separate explicit human approval (`GUARDRAILS.md` section 3), and authentication/authorization and data-access design remains open (`OD-006`, `OD-007`).
+- Risks: connecting to the default instance `localhost` would hit SQL Server 2019 (`15.0`), where `VECTOR` is unsupported, and would touch a shared instance holding unrelated databases. Connection configuration must therefore target `localhost\SQLEXPRESS`; secret-handling rules follow `GUARDRAILS.md` sections 1 and 12.
 
-> **Status note (2026-12-30):** Remains `Proposed`. The human's policy decisions on 2026-12-30 did **not** confirm SQL Server 2025 Express + VECTOR. `OD-008` stays open, and `AGENTS.md` sections 1–2 now explicitly mark SQL Server persistence as planned and not yet implemented.
+> **Earlier status note (2026-12-30, superseded later that day; original text preserved):** Remains `Proposed`. The human's policy decisions on 2026-12-30 did **not** confirm SQL Server 2025 Express + VECTOR. `OD-008` stays open, and `AGENTS.md` sections 1–2 now explicitly mark SQL Server persistence as planned and not yet implemented.
+
+> **Confirmation evidence (2026-12-30, explicit human confirmation — status changed `Proposed` → `Accepted`):**
+> - The human explicitly confirmed DEC-007 and OD-008 and instructed changing the status to `Accepted` and recording this evidence.
+> - Target instance `localhost\SQLEXPRESS`: version `17.0.1000.7`, Express Edition. `VECTOR_DISTANCE` ran successfully on it (human-reported evidence; not independently re-run by an agent in this task).
+> - Default instance `localhost`: SQL Server 2019 (`15.0`); must **not** be used. It has no `VECTOR` type and holds unrelated databases.
+> - Approval scope: approves the choice of database only. New packages still need the human's explicit approval (`GUARDRAILS.md` section 3).
 
 ---
 
@@ -504,7 +514,6 @@ List decisions that require further investigation or agreement.
 - **OD-002: Inclusion of `KnowledgeAssistant.Web` in `AIEngineeringFactory.slnx`.** Decide whether to add `KnowledgeAssistant.Web` to `AIEngineeringFactory.slnx` or keep it managed separately via `npm`/`ng` (`ARCHITECTURE.md` sections 3, 4, 16; DEC-004). Narrowed on 2026-12-30 from its original combined scope (the `.sln` reference part was closed as unfounded); original wording is preserved in section 5.2.
 - **OD-006: Authentication, authorization, and data-access model.** No authentication scheme, authorization policies, CORS, or Database Search data scope exist (`ARCHITECTURE.md` sections 5, 13); must be defined before search features are implemented.
 - **OD-007: PDF upload limits, storage, and embeddings pipeline.** Upload validation limits, document storage location, embedding generation, and citation retrieval are unspecified (`ARCHITECTURE.md` sections 9, 16).
-- **OD-008: Confirmation of DEC-007.** Human confirmation of SQL Server 2025 Express + VECTOR and approval of related dependencies. Still open as of 2026-12-30 — the human's decisions that day did not confirm DEC-007.
 - **OD-009: Deployment topology and delivery pipeline.** CI/CD, containerization, and frontend-backend integration/hosting are not yet specified (`ARCHITECTURE.md` section 14). Narrowed on 2026-12-30 from its original combined scope (the `REVIEW_POLICY.md` part was closed via DEC-014); original wording is preserved in section 5.2.
 
 ## 5. Superseded and Closed Records
@@ -534,6 +543,10 @@ Original `OD-xxx` entries below are preserved with their original scope (paraphr
 - **OD-005: Permitted retry limit — CLOSED 2026-12-30.**
   - Original scope: Referenced in `AGENTS.md` section 3, `GUARDRAILS.md` sections 10, 14, `WORKFLOW.md` section 13, and `VERIFICATION.md` section 9, but no numeric limit is defined.
   - Closure: human set limit to 3 attempts per task, counting a failed verification gate or failed review as one attempt (DEC-010). Canonical rule in `GUARDRAILS.md` section 10.
+- **OD-008: Confirmation of DEC-007 — CLOSED 2026-12-30.**
+  - Original scope (verbatim): "Confirmation of DEC-007. Human confirmation of SQL Server 2025 Express + VECTOR and approval of related dependencies."
+  - Closure: human explicitly confirmed DEC-007 (`Proposed` → `Accepted`) on 2026-12-30, closing the database-confirmation scope of OD-008. Evidence recorded by the human: `localhost\SQLEXPRESS` is version `17.0.1000.7`, Express Edition, and `VECTOR_DISTANCE` ran successfully on it; default instance `localhost` is SQL Server 2019 (`15.0`), has no `VECTOR` type, holds unrelated databases, and must not be used.
+  - Scope qualification on the dependency clause: the human explicitly stated this approval is for the **choice of database only** and that **new packages still need human approval** — related NuGet/npm dependencies were **not** blanket-approved and remain subject to `GUARDRAILS.md` section 3.
 - **OD-009 (closed sub-part only; OD-009 itself stays open in section 4 for deployment topology): `REVIEW_POLICY.md` — CLOSED 2026-12-30.**
   - Original full scope (verbatim): "`REVIEW_POLICY.md` and deployment topology. `REVIEW_POLICY.md` is planned (`AGENTS.md` section 8); CI/CD, containerization, and frontend-backend integration/hosting are not yet specified (`ARCHITECTURE.md` section 14)."
   - Closure of review-policy sub-part: `.harness/REVIEW_POLICY.md` created and adopted by DEC-014; linked from `AGENTS.md` section 8's table, `WORKFLOW.md` section 10, `ARCHITECTURE.md` section 1, and `MEMORY.md` section 1.
