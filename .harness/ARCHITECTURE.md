@@ -9,7 +9,7 @@ Status: Phase 1 baseline (scaffold). The repository currently contains generated
 The repository hosts two concerns (per root `AGENTS.md`):
 
 1. **Knowledge Assistant application** — planned two separate search experiences over authorized SQL Server data (**Database Search**) and uploaded PDF documents with document/page citations (**PDF Search**).
-2. **AI Engineering Harness** — coordinates coding agents (OpenCode) and gates their work through testing, review, and safe integration. Its policy documents under `.harness/` (`WORKFLOW.md`, `GUARDRAILS.md`, `VERIFICATION.md`, `MEMORY.md`, `LESSONS.md`, `DECISIONS.md`, `REVIEW_POLICY.md`) are planned for Phase 1; only `ARCHITECTURE.md` exists today.
+2. **AI Engineering Harness** — coordinates coding agents (OpenCode) and gates their work through testing, review, and safe integration. Its documents under `.harness/` exist today: `ARCHITECTURE.md`, `WORKFLOW.md`, `GUARDRAILS.md`, `VERIFICATION.md`, `REVIEW_POLICY.md`, `MEMORY.md`, `LESSONS.md`, `DECISIONS.md`, and `TASK_TEMPLATE.md` (task brief template). Root `AGENTS.md` section 8 maps when to read each.
 
 Architectural goals (from `AGENTS.md`):
 - Keep business logic out of API controllers.
@@ -26,10 +26,10 @@ Implemented today: only the project scaffolding and these goals/rules as documen
 ```mermaid
 flowchart LR
     Browser["Browser / User"] --> Web["KnowledgeAssistant.Web<br/>(Angular 21 + SSR/Express)"]
-    Web -. "no integration yet<br/>(planned)" .-> Api["KnoledgeAssistant.Api<br/>(ASP.NET Core / .NET 10)"]
+    Web -. "no integration yet<br/>(planned)" .-> Api["KnowledgeAssistant.Api<br/>(ASP.NET Core / .NET 10)"]
     Api --> Core["KnowledgeAssistant.Core<br/>(.NET 10 class library)"]
     Tests["KnowledgeAssistant.Core.Tests<br/>(xUnit)"] --> Core
-    Api -. "planned" .-> Db[("SQL Server 2025 Express<br/>+ VECTOR")]
+    Api -. "planned persistence (SQL Server);<br/>2025 Express + VECTOR Proposed only (DEC-007)" .-> Db[("SQL Server<br/>(planned, not configured)")]
 ```
 
 Solid arrows are actual compile-time relationships. Dotted arrows are planned or absent:
@@ -41,30 +41,38 @@ Solid arrows are actual compile-time relationships. Dotted arrows are planned or
 
 ```text
 AI-Engineering-Factory/
-  AGENTS.md                       Root agent instructions (preserve; no nested AGENTS.md)
+  AGENTS.md                       Root agent instructions (kept at root; no nested AGENTS.md)
   AIEngineeringFactory.slnx       Solution (XML .slnx format) — lists 3 projects
   global.json                     Pins .NET SDK 10.0.400 (rollForward: latestPatch)
   .gitignore                      VS/.NET ignores; also ignores appsettings.Development.json, .env
-  docs/                           Empty directory
-  .harness/                       Harness policy documents (this file only, so far)
+  docs/                           Empty local directory (untracked; Git does not track empty dirs)
+  .harness/                       Harness documents (all tracked)
     ARCHITECTURE.md
+    DECISIONS.md
+    GUARDRAILS.md
+    LESSONS.md
+    MEMORY.md
+    REVIEW_POLICY.md
+    TASK_TEMPLATE.md              Task brief template
+    VERIFICATION.md
+    WORKFLOW.md
   src/
     KnowledgeAssistant.Core/      Class library (net10.0)
       KnowledgeAssistant.Core.csproj
       Class1.cs                   Empty placeholder class
     KnowledgeAssistant.Api/       ASP.NET Core Web API (net10.0)
-      KnoledgeAssistant.Api.csproj
+      KnowledgeAssistant.Api.csproj
       Program.cs
       WeatherForecast.cs
       Controllers/WeatherForecastController.cs
-      KnoledgeAssistant.Api.http
-      appsettings.json, appsettings.Development.json
+      KnowledgeAssistant.Api.http
+      appsettings.json, appsettings.Development.json (latter ignored, untracked)
       Properties/launchSettings.json
     KnowledgeAssistant.Web/       Angular 21 application (NOT in the solution)
       angular.json, package.json, package-lock.json, tsconfig*.json
       src/main.ts, src/main.server.ts, src/server.ts, src/index.html, src/styles.scss
       src/app/app.* (default CLI scaffold)
-      .vscode/mcp.json            Configures @angular/cli MCP server
+      .vscode/mcp.json            Configures @angular/cli MCP server (VS Code)
   tests/
     KnowledgeAssistant.Core.Tests/  xUnit test project (net10.0)
       KnowledgeAssistant.Core.Tests.csproj
@@ -83,7 +91,7 @@ Actual project/package dependencies:
 
 ```mermaid
 flowchart TD
-    Api["KnoledgeAssistant.Api"] -->|ProjectReference| Core["KnowledgeAssistant.Core"]
+    Api["KnowledgeAssistant.Api"] -->|ProjectReference| Core["KnowledgeAssistant.Core"]
     Tests["KnowledgeAssistant.Core.Tests"] -->|ProjectReference| Core
     Api -->|PackageReference| OpenApi["Microsoft.AspNetCore.OpenApi 10.0.11"]
     Tests --> Pkgs["Microsoft.NET.Test.Sdk 17.14.1<br/>xunit 2.9.3<br/>xunit.runner.visualstudio 3.1.4<br/>coverlet.collector 6.0.4"]
@@ -110,9 +118,9 @@ flowchart TD
   - `builder.Services.AddControllers()` and `builder.Services.AddOpenApi()`.
   - In Development: `app.MapOpenApi()`.
   - Pipeline: `app.UseHttpsRedirection()`, `app.UseAuthorization()`, `app.MapControllers()`.
-- `Controllers/WeatherForecastController.cs` (`[ApiController]`, `[Route("[controller]")]`, namespace `KnoledgeAssistant.Api`) exposes `GET /WeatherForecast` returning five random `WeatherForecast` objects — standard template code, not domain functionality.
-- `WeatherForecast.cs` defines the sample model (`Date`, `TemperatureC`, `TemperatureF`, `Summary`).
-- `KnoledgeAssistant.Api.http` contains a sample `GET http://localhost:5112/weatherforecast/` request.
+- `Controllers/WeatherForecastController.cs` (`[ApiController]`, `[Route("[controller]")]`, namespace `KnowledgeAssistant.Api.Controllers`) exposes `GET /WeatherForecast` returning five random `WeatherForecast` objects — standard template code, not domain functionality.
+- `WeatherForecast.cs` defines the sample model (`Date`, `TemperatureC`, `TemperatureF`, `Summary`) in namespace `KnowledgeAssistant.Api`.
+- `KnowledgeAssistant.Api.http` sets `@KnowledgeAssistant.Api_HostAddress = http://localhost:5112` and sends `GET {{KnowledgeAssistant.Api_HostAddress}}/weatherforecast/`.
 - Launch profiles (`Properties/launchSettings.json`): http `localhost:5112`, https `localhost:7191` + `http://localhost:5112`, environment `Development`.
 
 **Not implemented:** domain endpoints for database/PDF search, request/response models for search, validation, authentication/authorization schemes, CORS, exception-handling middleware, API versioning, or HTTP clients from the frontend. Note `app.UseAuthorization()` is present without any configured authentication or authorization policies.
@@ -127,7 +135,7 @@ flowchart TD
 - `src/app/app.html` + `app.scss`: default Angular CLI welcome template (placeholder).
 - `src/app/app.routes.ts`: empty `Routes = []`.
 - `src/app/app.routes.server.ts`: `serverRoutes` with `path: '**'`, `RenderMode.Prerender`.
-- `src/server.ts`: Express 5 server using `AngularNodeAppEngine` — serves static files from `../browser` and falls back to Angular SSR; optional example `/api/{*splat}` endpoint is commented out; listens on `PORT` or `4000`.
+- `src/server.ts`: Express 5 server using `AngularNodeAppEngine` — serves static files from `../browser` and falls back to Angular SSR; example `/api/{*splat}` block appears only inside a block comment (not an active route); listens on `PORT` or `4000`.
 - Tooling: `@angular/build:application` builder, `@angular/build:unit-test` (Vitest), strict TypeScript (`tsconfig.json`), Prettier, `.vscode/mcp.json` runs `@angular/cli mcp`.
 - `angular.json` build outputs both `browser` and `server` (`outputMode: "server"`) with prerender/SSR.
 
@@ -143,24 +151,22 @@ flowchart TD
 
 **Implemented:** None — no SQL Server NuGet packages or vector configuration exist.
 
-**Planned:** SQL Server 2025 Express with `VECTOR` capabilities is the intended data store for semantic/vector search over PDF content (and possibly database search). `AGENTS.md` specifies SQL Server generically; the "2025 Express + VECTOR" target is a project intention, not yet reflected in configuration or code. Embeddings generation, vector indexing, and citation retrieval (document/page) are all unimplemented.
+**Planned vs Proposed:** `AGENTS.md` specifies SQL Server generically for Database Search (and PDF document metadata if designed that way). SQL Server 2025 Express with `VECTOR` capabilities is a **Proposed, unconfirmed** target for vector/semantic search (`DECISIONS.md` DEC-007, status `Proposed`; open decision `OD-008`). Human review on 2026-12-30 did **not** confirm it. Embeddings generation, vector indexing, and citation retrieval (document/page) are all unimplemented.
 
 ## 10. Testing strategy and test boundaries
 
 **Implemented:**
-- Backend: `tests/KnowledgeAssistant.Core.Tests` (xUnit 2.9.3, `Microsoft.NET.Test.Sdk` 17.14.1, `xunit.runner.visualstudio` 3.1.4, `coverlet.collector` 6.0.4) references Core only. `UnitTest1.cs` has one empty `[Fact]`.
-- Frontend: `src/app/app.spec.ts` uses Vitest via `TestBed` to assert the app creates and renders the default title; run with `ng test` / `npm test`.
+- Backend: `tests/KnowledgeAssistant.Core.Tests` (xUnit 2.9.3, `Microsoft.NET.Test.Sdk` 17.14.1, `xunit.runner.visualstudio` 3.1.4, `coverlet.collector` 6.0.4) references Core only. `UnitTest1.cs` has one empty `[Fact]` (`Test1`).
+- Frontend: `src/app/app.spec.ts` uses Vitest via `TestBed` with 2 tests (`should create the app` and `should render title` asserting `<h1>` contains `Hello, knowledge-assistant-web`); run with `ng test` / `npm test`.
 
-**Boundaries and rules (from `AGENTS.md`):**
-- Run relevant restore/build/test commands for backend and frontend changes; inspect project scripts before selecting commands (`dotnet restore`, `dotnet build`, `dotnet test`; `npm` install when needed, `ng build`, `ng test`).
-- A successful build alone does not prove acceptance criteria.
-- Never claim a test passed unless it was actually executed successfully.
-- Core.Tests currently targets Core only; there is no Api integration test project and no Web-to-Api e2e framework (`ng e2e` is noted as not configured in the Web README).
+**Boundaries and rules:**
+- Verification standards and command selection are defined in `AGENTS.md` section 6, `GUARDRAILS.md` section 8, and `VERIFICATION.md` sections 4–5 (linked here rather than restated).
+- Core.Tests currently targets Core only; there is no Api integration test project and no Web-to-Api e2e framework (`angular.json` has no `e2e` target; `src/KnowledgeAssistant.Web/README.md` notes Angular CLI does not come with an e2e testing framework by default).
 
 ## 11. Configuration and dependency injection
 
 **Implemented:**
-- .NET: `Program.cs` registers only MVC controllers and OpenAPI with the built-in `IServiceCollection`; no application services, options classes, or `DbContext` are registered. Configuration files: `appsettings.json` (`Logging`, `AllowedHosts: "*"`) and `appsettings.Development.json` (Logging only). Note `.gitignore` ignores `appsettings.Development.json`, `appsettings.Local.json`, and `.env` (though `appsettings.Development.json` is currently tracked in Git — see section 16).
+- .NET: `Program.cs` registers only MVC controllers and OpenAPI with the built-in `IServiceCollection`; no application services, options classes, or `DbContext` are registered. Configuration files: `appsettings.json` (`Logging`, `AllowedHosts: "*"`) and `appsettings.Development.json` (Logging only). Note `.gitignore` ignores `appsettings.Development.json`, `appsettings.Local.json`, and `.env`, and `git ls-files` confirms `appsettings.Development.json` is **not** tracked (untracked from the index in commit `13a404e`; local file remains on disk — see section 16).
 - Angular: DI is configured via `ApplicationConfig` providers in `app.config.ts` and `app.config.server.ts`; no custom services or injection tokens.
 - SDK pinned by `global.json` to `10.0.400` (`rollForward: latestPatch`, `allowPrerelease: false`).
 
@@ -170,7 +176,7 @@ flowchart TD
 
 **Implemented:**
 - Logging levels configured in `appsettings.json` / `appsettings.Development.json` (`Default: Information`, `Microsoft.AspNetCore: Warning`).
-- Angular registers `provideBrowserGlobalErrorListeners()` for unhandled browser errors; bootstrap errors are logged with `console.error`.
+- Angular registers `provideBrowserGlobalErrorListeners()` for unhandled browser errors; in `src/main.ts`, browser bootstrap rejection is logged via `.catch((err) => console.error(err))`.
 - No structured logging setup, correlation IDs, global exception handling middleware, ProblemDetails configuration, or API error contracts exist yet.
 
 **Planned / required by `AGENTS.md`:** inspect actual errors and fix root causes; never claim unverified results; do not log secrets.
@@ -191,19 +197,19 @@ flowchart TD
 **Implemented:**
 - Solution `AIEngineeringFactory.slnx` builds the three .NET projects (Core, Api, Core.Tests) with SDK 10.0.400.
 - Angular app builds via `npm run build` (`ng build`) to `dist/knowledge-assistant-web/{browser,server}` with `outputMode: "server"` and SSR/prerender; `npm run serve:ssr:knowledge-assistant-web` runs the Express server (`src/server.ts`, `PORT` or `4000`).
-- `.gitignore` excludes `bin/`, `obj/`, `.vs/`, `.angular/`-style caches via standard VS ignores and `src/KnowledgeAssistant.Web/.gitignore` covers Angular artifacts (`/dist`, `/node_modules`, `.angular/cache`, etc.).
+- Root `.gitignore` excludes `[Bb]in/`, `[Oo]bj/`, `**/bin/`, `**/obj/`, `.vs/`, `appsettings.Development.json`, `appsettings.Local.json`, and `.env` (it has no `.angular` rule); `src/KnowledgeAssistant.Web/.gitignore` covers Angular artifacts (`/dist`, `/node_modules`, `/.angular/cache`, etc.).
 
 **Not implemented:** CI/CD pipelines, containerization, environment-specific deployment configuration, reverse proxy/API gateway, or hosting for the Angular + API pair. The Web and API run as independent processes with no configured integration.
 
 ## 15. Architectural rules for AI coding agents
 
-- **Before making architectural changes, read the relevant documents under `.harness/`** (starting with this `ARCHITECTURE.md`, and `WORKFLOW.md`, `GUARDRAILS.md`, `VERIFICATION.md`, `MEMORY.md`, `LESSONS.md`, `DECISIONS.md`, `REVIEW_POLICY.md` as they are added) and the root `AGENTS.md`. If an instruction is missing or contradictory, stop and report the conflict rather than inventing a policy.
-- Preserve the root `AGENTS.md`; do not create nested `AGENTS.md` files.
+- **Before making architectural changes, read the relevant documents under `.harness/`** selected via the "When to read it" table in root `AGENTS.md` section 8 (this `ARCHITECTURE.md` plus whichever of `GUARDRAILS.md`, `WORKFLOW.md`, `VERIFICATION.md`, `DECISIONS.md`, `REVIEW_POLICY.md`, `MEMORY.md`, `LESSONS.md` the task touches), and the root `AGENTS.md`. If an instruction is missing or contradictory, stop and report the conflict rather than inventing a policy.
+- Root `AGENTS.md` stays at the repository root and nested `AGENTS.md` files are not created (`GUARDRAILS.md` section 7).
 - Document the actual implementation; clearly distinguish implemented from planned; do not invent classes, interfaces, services, dependencies, or design patterns.
 - Keep `KnowledgeAssistant.Core` independent of ASP.NET Core, Angular, SQL Server, and OpenCode.
 - Keep business logic out of controllers, separate application logic from infrastructure, and keep frontend separate from backend.
-- Make small, focused, reviewable changes with a short implementation plan; run relevant restore/build/test and verification commands; report exactly what changed and what was executed.
-- Never force-push or rewrite shared history, never commit directly to main without authorization, and never commit secrets.
+- Make small, focused, reviewable changes with a short implementation plan; verification rules are in `GUARDRAILS.md` section 8 and `VERIFICATION.md`, reporting rules in `AGENTS.md` section 9.
+- Git rules follow `GUARDRAILS.md` section 9; secret rules follow `GUARDRAILS.md` section 1 (linked, not restated here).
 
 ## 16. Architectural decisions and future evolution
 
@@ -212,19 +218,20 @@ flowchart TD
 - Dependency direction is inward to Core (satisfied today).
 - Solution uses the `.slnx` format.
 
-**Concerns and inconsistencies to resolve (not addressed by this document):**
-1. **Spelling/naming inconsistency:** the API project file, root namespace, and `.http` file use `KnoledgeAssistant.Api` (missing `w`), while everything else uses `KnowledgeAssistant`. `AIEngineeringFactory.slnx` references the misspelled `.csproj`. Renaming affects the project file, namespace, `.http` file, and solution entry.
-2. **Solution scope:** `KnowledgeAssistant.Web` is not in `AIEngineeringFactory.slnx`; `AGENTS.md` and analysis materials refer to `AIEngineeringFactory.sln` (the actual file is `.slnx`). Decide whether to add Web to the solution or manage it separately.
-3. **Tracked build artifacts:** `obj/` files for Core, Api, and Core.Tests are tracked in Git despite `[Oo]bj/` and `**/obj/` rules in `.gitignore`, causing build output to appear in `git status`. The files were restored to HEAD (not modified); untracking them with `git rm -r --cached` and committing is still pending. (Relevant to section 14.)
-4. **Tracked local settings:** `src/KnowledgeAssistant.Api/appsettings.Development.json` is tracked despite being ignored by `.gitignore`.
-5. **Placeholder-only codebase:** `Class1`, `WeatherForecastController`, `UnitTest1`, and the Angular welcome page are generated scaffolding; no domain features exist yet.
-6. **No frontend-backend integration:** no CORS, API base URL, proxy, or HTTP client.
-7. **Security not yet implemented:** no auth scheme/policies despite `UseAuthorization()`, `AllowedHosts: "*"`, no upload/PDF handling or prompt-injection controls.
+**Resolved historical items (closed 2026-12-30, kept for traceability):**
+- **API spelling (`DECISIONS.md` DEC-012, closed OD-001):** `KnoledgeAssistant.Api` (missing `w`) was corrected to `KnowledgeAssistant.Api` — `.csproj` in `9433f16`, and `.slnx` entry, namespaces, `.http` filename, and `.http` variable in `13a404e`.
+- **`.sln` filename claims (`DECISIONS.md` DEC-004 correction note):** earlier versions of this section claimed `AGENTS.md` referenced `AIEngineeringFactory.sln`; `git log` proved `AGENTS.md` never did. The actual solution is `AIEngineeringFactory.slnx` and `.slnx` claims are now consistent across docs.
+- **Tracked build outputs and local settings (`DECISIONS.md` DEC-013, closed OD-003):** 15 `obj/` files and `src/KnowledgeAssistant.Api/appsettings.Development.json` were tracked despite `.gitignore`; commit `13a404e` removed them from the index via `git rm -r --cached` with human approval. They are untracked and ignored today.
+
+**Concerns and open items still to resolve:**
+1. **Solution scope (`OD-002`):** `KnowledgeAssistant.Web` is not in `AIEngineeringFactory.slnx`. Decide whether to add Web to the solution or keep managing it separately.
+2. **Placeholder-only codebase:** `Class1`, `WeatherForecastController`, `UnitTest1` (one empty `[Fact]`), and the Angular welcome page are generated scaffolding; no domain features exist yet.
+3. **No frontend-backend integration:** no CORS, API base URL, proxy, or HTTP client.
+4. **Security not yet implemented:** no auth scheme/policies despite `UseAuthorization()`, `AllowedHosts: "*"`, no upload/PDF handling or prompt-injection controls.
 
 **Assumptions / undocumented areas:**
-- "SQL Server 2025 Express with VECTOR" is stated as a target in the task/planning context but is not documented in `AGENTS.md` or configuration; `AGENTS.md` says only "SQL Server".
-- The exact structure of the planned `.harness/` workflow/guardrail/verification/memory/lessons/decisions/review-policy documents is undefined; `AGENTS.md` says they will be added in Phase 1.
-- Deployment/runtime topology, authentication model, PDF storage location, and authorization model for Database Search are not yet specified.
-- Root `AGENTS.md` contains a replaced/em-dash character (`AI Engineering Factory ?" Agent Instructions`), likely an encoding artifact; it was left unchanged per the rule to preserve it.
+- `AGENTS.md` says "SQL Server" generically. "SQL Server 2025 Express with VECTOR" is **Proposed only** (`DECISIONS.md` DEC-007) and not confirmed (`OD-008` open); it is not in configuration or code.
+- Deployment/runtime topology (`OD-009`), authentication model (`OD-006`), PDF storage/upload/embedding pipeline (`OD-007`), and authorization model for Database Search (`OD-006`) are not yet specified (`DECISIONS.md` section 4).
+- Root `AGENTS.md` heading line 2 is `# AI Engineering Factory — Agent Instructions` with a real UTF-8 em dash (verified in working tree and `git show 7f68731:AGENTS.md`). An earlier note about a `?"` character reflected console display encoding, not file content, and is corrected here.
 
-**Future evolution:** implement Core domain/application abstractions first (independent of infrastructure), then infrastructure (SQL Server 2025 Express + VECTOR, PDF ingestion/citations), then API endpoints with authorization and parameterized queries, then Angular UI for the two separate search experiences, adding CI/CD and the remaining `.harness/` documents along the way.
+**Future evolution:** implement Core domain/application abstractions first (independent of infrastructure), then persistence and search infrastructure once open decisions (`OD-006`–`OD-008`) are confirmed (SQL Server is the planned database; 2025 Express + VECTOR only if DEC-007 is confirmed), then API endpoints with authorization and parameterized queries, then Angular UI for the two separate search experiences, with CI/CD and hosting topology decided under `OD-009`. The `.harness/` documents already exist; use `AGENTS.md` section 8 to find the relevant ones.

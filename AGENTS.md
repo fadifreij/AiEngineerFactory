@@ -5,7 +5,7 @@
 
 This repository contains two things:
 
-1. A Knowledge Assistant application built with ASP.NET Core, Angular, and SQL Server.
+1. A Knowledge Assistant application targeting ASP.NET Core and Angular, with SQL Server as its planned database (SQL Server persistence is not yet implemented — see `.harness/ARCHITECTURE.md` sections 8–9).
 2. An AI Engineering Harness that coordinates coding agents and ensures their work is tested, reviewed, and safely integrated.
 
 The Knowledge Assistant will provide two separate experiences:
@@ -19,7 +19,7 @@ The two search experiences must remain separate.
 
 - Backend: .NET 10 / ASP.NET Core
 - Frontend: Angular
-- Database: SQL Server
+- Database: SQL Server (planned; no persistence provider configured yet)
 - Source control: Git
 - AI coding agent: OpenCode
 
@@ -38,7 +38,7 @@ Every agent working in this repository MUST:
 7. Inspect actual errors and fix their root causes.
 8. Report exactly what was changed and which checks were executed.
 9. Never claim that a test passed unless it was actually executed successfully.
-10. Stop and report when blocked or when the permitted retry limit is reached.
+10. Stop and report when blocked or when the retry limit in `.harness/GUARDRAILS.md` section 10 is reached.
 
 ## 4. Architecture Rules
 
@@ -80,27 +80,23 @@ A successful build alone does not prove that all acceptance criteria are satisfi
 
 ## 7. Git Rules
 
-- Never commit directly to the main branch unless explicitly authorized.
-- Work on the assigned branch or Git worktree.
-- Never overwrite unrelated user changes.
-- Never force-push or rewrite shared Git history without explicit approval.
-- Keep commits focused and meaningful.
-- Do not merge changes without passing the required verification and review gates.
+Branch, commit, push, pull-request, merge, and history rules are defined in `.harness/GUARDRAILS.md` section 9 and applied in `.harness/WORKFLOW.md` section 12. File-safety rules are in `.harness/GUARDRAILS.md` section 7, review gates in `.harness/REVIEW_POLICY.md`, and verification gates in `.harness/VERIFICATION.md`.
 
 ## 8. Project Documentation
 
-Before implementing significant changes, consult the relevant documents in `.harness/`:
+Consult only the `.harness/` documents relevant to your task — a small, focused task does not require reading all of them. If a task brief (`.harness/TASK_TEMPLATE.md`) is provided, its "Context to read first" section can narrow what to read further.
 
-- `ARCHITECTURE.md`
-- `WORKFLOW.md`
-- `GUARDRAILS.md`
-- `VERIFICATION.md`
-- `MEMORY.md`
-- `LESSONS.md`
-- `DECISIONS.md`
-- `REVIEW_POLICY.md`
-
-These documents will be added during Phase 1.
+| Document | When to read it |
+| --- | --- |
+| `.harness/ARCHITECTURE.md` | When planning or reviewing changes to project structure, layers, dependencies, API/frontend/data boundaries, or when distinguishing implemented from planned features. |
+| `.harness/GUARDRAILS.md` | Before editing files, dependencies, Git state, SQL/database, auth, uploads, secrets, external tools, or policy files — or when checking approval, retry, or failure-handling rules. |
+| `.harness/WORKFLOW.md` | When running a multi-step or non-trivial task (impact analysis, plan, approval checkpoints, stages) or when unsure which stage or escalation step applies. |
+| `.harness/VERIFICATION.md` | When selecting, running, or reporting verification (read the sections for the stacks/docs you touch plus sections 8–9 for reporting and failures). |
+| `.harness/REVIEW_POLICY.md` | When performing an independent review, preparing a change for review, or handling review findings and severities. |
+| `.harness/DECISIONS.md` | When a task touches an existing technical/architectural decision, needs a new decision recorded, or might be affected by an open decision (section 4). |
+| `.harness/MEMORY.md` | When you need verified repository/environment facts or baseline caveats not obvious from the files you already inspected. |
+| `.harness/LESSONS.md` | When starting a task similar to a recorded pitfall (tracked ignored files, branch/remote state, filename mismatches, policy-edit scope, verification claims). |
+| `.harness/TASK_TEMPLATE.md` | Only when writing or executing a task brief from the template. |
 
 If an instruction is missing or contradictory, stop and report the conflict rather than inventing a policy.
 

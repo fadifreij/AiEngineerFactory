@@ -128,23 +128,24 @@ Agents MUST:
 
 - Verify that documentation describes the **actual** implementation, distinguishing implemented from planned functionality, and does not invent classes, interfaces, services, dependencies, or patterns (`ARCHITECTURE.md` section 15).
 - Check that documentation does not contradict `AGENTS.md`, `ARCHITECTURE.md`, `GUARDRAILS.md`, `WORKFLOW.md`, or this document; report any conflict rather than silently overriding it (`AGENTS.md` section 8; `GUARDRAILS.md` section 14).
-- Confirm the root `AGENTS.md` is preserved and no nested `AGENTS.md` files were created.
-- Confirm `.harness/` policy documents were modified only when the task explicitly assigned policy editing and explicit human approval was obtained (`GUARDRAILS.md` sections 7, 11).
+- Confirm root `AGENTS.md` remains at the repository root and no nested `AGENTS.md` files were created (policy-edit permission follows `GUARDRAILS.md` section 7).
+- Confirm policy documents (`AGENTS.md`, `ARCHITECTURE.md`, `.harness/` documents) were modified only as permitted by `GUARDRAILS.md` section 7 (explicit task assignment plus explicit human approval).
 - Verify claims against observable repository state (for example, using `git ls-files` for tracked-file statements).
 
 ---
 
 ## 7. Architecture, Security, and Safety Verification
 
-For changes affecting architecture, security, authorization, SQL, documents/uploads, or external integrations, agents MUST verify the following in addition to build and tests (reference `GUARDRAILS.md` sections 2, 4, 5, 6, 12, 13; do not duplicate those rules here):
+For changes affecting architecture, security, authorization, SQL, documents/uploads, or external integrations, agents MUST verify compliance with the corresponding `GUARDRAILS.md` sections in addition to build and tests (rules are linked, not duplicated):
 
-- Architectural boundaries and inward dependency direction toward `KnowledgeAssistant.Core`.
-- Separation of Database Search and PDF Search workflows, data-source boundaries, and independent authorization, with shared infrastructure preserving isolation.
-- No unrestricted model-generated SQL; parameterized queries and authorization enforcement.
-- No hardcoded or committed secrets, tokens, or credentials; no sensitive data logged.
-- Uploaded PDFs and retrieved document content treated as untrusted input; prompt-injection defenses and citation integrity.
-- No unapproved external integration, endpoint, credential source, or tool.
-- All required human approvals obtained before any gated action (`WORKFLOW.md` section 7).
+- Architecture and search-experience boundaries: `GUARDRAILS.md` section 2.
+- Secrets and sensitive logging: `GUARDRAILS.md` sections 1 and 12.
+- SQL safety and database access scope: `GUARDRAILS.md` section 4.
+- Authentication and authorization: `GUARDRAILS.md` section 5.
+- Uploaded documents, prompt injection, and citations: `GUARDRAILS.md` section 6.
+- External tools, MCP servers, and integrations: `GUARDRAILS.md` section 13.
+
+Agents MUST also verify that all required human approvals were obtained before any gated action (`WORKFLOW.md` section 7; `GUARDRAILS.md` section 10).
 
 Agents MUST NOT perform destructive verification against production systems or access production data without explicit human authorization (`GUARDRAILS.md` sections 4, 10).
 
@@ -155,9 +156,9 @@ Agents MUST NOT perform destructive verification against production systems or a
 Agents MUST:
 
 - Record the exact commands executed and their observed results (pass/fail, relevant output).
-- Include these results in the six-item completion report defined in `AGENTS.md` section 9 and `GUARDRAILS.md` section 14 / `WORKFLOW.md` section 14.
+- Include these results in the six-item completion report defined in `AGENTS.md` section 9 (linked from `GUARDRAILS.md` section 14 and `WORKFLOW.md` section 14).
 - Report explicitly what was verified and what was not verified (for example, tests not configured, approvals pending, or checks deferred).
-- Inspect `git status` and `git diff` to confirm only intended files changed and no secrets, build artifacts, tracked `obj/` files, or unrelated edits are staged (`GUARDRAILS.md` section 7; `WORKFLOW.md` section 10, 12).
+- Inspect `git status` and `git diff` to confirm only intended files changed and no secrets, build artifacts (`bin/`, `obj/`), ignored local settings, or unrelated edits are staged (`GUARDRAILS.md` sections 1, 7, 9; `WORKFLOW.md` sections 10, 12).
 
 A task MUST NOT be reported as fully verified when relevant verification checks remain failing, blocked, or unexecuted.
 
@@ -172,7 +173,7 @@ Any unresolved verification failure, unavailable check, or limitation MUST be re
 
 A change is complete for verification purposes only when:
 
-1. All relevant verification commands for the affected areas were executed successfully, or any remaining failures are honestly reported as unresolved.
+1. All relevant verification commands for the affected areas were executed successfully (any failing, blocked, or unexecuted relevant check means verification is not complete — classify it as partially completed, blocked, or unsuccessful per above).
 2. Acceptance criteria were checked against actual behavior, not assumed from a clean build.
 3. All required approval checkpoints were satisfied.
 4. The completion report reflects the real, observed results.
@@ -187,7 +188,7 @@ Agents MUST:
 - After modifying code or configuration to address a verification failure, rerun all relevant checks affected by that modification.
 - NOT claim successful verification based solely on an earlier passing result if subsequent modifications could have affected that result.
 - Re-run the full relevant verification set after a fix; a later passing command does not erase an earlier failing check that was not re-run.
-- Stop and report when blocked, when an approval is missing, or when the permitted retry limit is reached, including the exact failing command/error.
+- Stop and report when blocked, when an approval is missing, or when the retry limit in `GUARDRAILS.md` section 10 is reached, including the exact failing command/error.
 - Report conflicts with higher-priority instructions rather than resolving them unilaterally.
 
 Agents MUST NOT mask errors, ignore exit codes, paper over failing checks, or promote unverified observations into shared engineering knowledge (`GUARDRAILS.md` section 14).

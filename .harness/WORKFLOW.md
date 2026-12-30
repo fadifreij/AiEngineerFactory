@@ -21,21 +21,21 @@ flowchart TD
     A["1. Understand & clarify requirements"] --> B["2. Explore repository & gather context"]
     B --> C["3. Impact analysis"]
     C --> D["4. Implementation plan"]
-    D --> E{"Approval checkpoint<br/>(significant/architectural/risky change)?"}
+    D --> E{"Approval checkpoint<br/>(significant/architectural/risky/policy change)?"}
     E -->|Yes| F["5. Obtain human approval"]
     E -->|No| G["6. Implementation"]
     F --> G
     G --> H["7. Testing & verification"]
-    H --> I["8. Code review & quality checks"]
+    H --> I["8. Self-review & independent review checks"]
     I --> J["9. Documentation updates"]
-    J --> K{"Approval checkpoint<br/>(push / merge / policy edit)?"}
-    K -->|Yes| L["Human approval / workflow authorization"]
-    K -->|No| M["10. Git workflow (commit; push only if authorized)"]
-    L --> M
-    M --> N["11. Task completion report"]
+    J --> K{"Commit explicitly<br/>authorized by task?"}
+    K -->|Yes| L["10. Git workflow:<br/>commit on assigned feature branch"]
+    K -->|No| M["10. Git workflow:<br/>leave uncommitted for human review"]
+    L --> N["11. Task completion report"]
+    M --> N
 ```
 
-The numbers in the flowchart label the workflow sequence of stages, not document section numbers. The stages are ordered but may be revisited when verification or review uncovers a problem (see section 13). The approval-gate stages summarized in section 7 occur before implementation and before Git actions.
+The numbers in the flowchart label the workflow sequence of stages, not document section numbers. The stages are ordered but may be revisited when verification or review uncovers a problem (see section 13, within the retry limit in `GUARDRAILS.md` section 10). Human approval gates (section 7, including policy edits under `GUARDRAILS.md` section 7) occur before implementation. Git actions after implementation follow `GUARDRAILS.md` section 9 and section 12 below (linked, not restated here).
 
 ## 3. Requirement understanding and clarification
 
@@ -47,11 +47,11 @@ The numbers in the flowchart label the workflow sequence of stages, not document
 
 ## 4. Repository exploration and context gathering
 
-- **MUST** read the root `AGENTS.md` and the relevant `.harness/` documents before proposing or making changes: when this `WORKFLOW.md` already exists, **MUST** read it along with `ARCHITECTURE.md`, `GUARDRAILS.md`, and any other `.harness/` policy documents that exist. During the initial creation of this `WORKFLOW.md`, agents **MUST** follow `AGENTS.md`, `ARCHITECTURE.md`, and `GUARDRAILS.md` instead.
+- **MUST** read the root `AGENTS.md` and only the `.harness/` documents relevant to the task, using the "When to read it" table in `AGENTS.md` section 8 plus any files named in the task brief. Read this `WORKFLOW.md` for multi-step tasks and the relevant `GUARDRAILS.md` sections for the actions you will perform.
 - **MUST** inspect existing source, project configuration (`*.csproj`, `angular.json`, `package.json`, `global.json`), `.gitignore`, and tests before proposing implementation (`AGENTS.md` section 3; `GUARDRAILS.md` sections 3, 7).
 - **MUST** verify technology/package versions from actual configuration rather than assuming them.
 - **MUST** check `git status` and `git branch --show-current` to understand the working tree and assigned branch before editing.
-- **MUST** note the tracked `obj/` files and `src/KnowledgeAssistant.Api/appsettings.Development.json` reported in `GUARDRAILS.md` section 7 so build output is not accidentally staged.
+- **MUST** confirm via `git status` and `git ls-files` that build artifacts (`bin/`, `obj/`) and ignored local settings (`appsettings.Development.json`, `.env`) are not staged or accidentally tracked (`GUARDRAILS.md` section 7).
 - **SHOULD** inspect related tests and conventions (naming, DI, file layout) to match existing patterns.
 
 ## 5. Impact analysis
@@ -86,11 +86,13 @@ The numbers in the flowchart label the workflow sequence of stages, not document
 - Significantly changing architecture, reversing dependency direction, or introducing a new project reference or layer.
 - Adding any new NuGet or npm dependency (request **MUST** state package name/version, purpose/necessity, and source/trust outcome) or upgrading framework, SDK, or major package versions.
 - Changing security architecture, authorization scope, or authentication; introducing an unauthenticated endpoint.
-- Accessing production systems, running destructive database or filesystem operations, or untracking/removing tracked `obj/` files or `appsettings.Development.json`.
+- Accessing production systems, running destructive database or filesystem operations, or deleting local configuration files outside assigned scope.
 - Adding or using a new external integration, endpoint, credential source, or tool.
-- Pushing to a feature branch when the workflow has not authorized it, merging into a protected branch, committing directly to a protected branch, or force-pushing / rewriting shared history.
-- Modifying harness policy documents under `.harness/` — permitted only when the task explicitly assigns policy editing **and** explicit human approval is obtained (`GUARDRAILS.md` sections 7, 11).
+- Modifying policy documents (`AGENTS.md`, `ARCHITECTURE.md`, or `.harness/` governance documents) — permissions and requirements in `GUARDRAILS.md` section 7.
+- Committing directly to the protected branch `master` or removing tracked files from the Git index — governed by `GUARDRAILS.md` sections 7 and 9.
 - Proceeding when an instruction is missing or contradictory.
+
+Actions that are prohibited for agents rather than unlocked by approval are governed by `GUARDRAILS.md` sections 9 and 11 (linked, not restated here).
 
 **MUST NOT** guess a policy, assume approval, or continue past a checkpoint while waiting for a decision. **SHOULD** present the question with the relevant context and options concisely.
 
@@ -99,68 +101,48 @@ The numbers in the flowchart label the workflow sequence of stages, not document
 - **MUST** follow the approved plan and stay within the assigned task scope.
 - **MUST** make small, focused, reviewable changes and follow existing naming and coding conventions (`AGENTS.md` sections 4, 7).
 - **MUST** respect all architectural and security boundaries in `GUARDRAILS.md` sections 1–6 and 12–13; do not duplicate those rules here.
-- **MUST NOT** modify application source code, project configuration, `ARCHITECTURE.md`, `GUARDRAILS.md`, or root `AGENTS.md` when the task is documentation-only; harness policy edits require an explicit assignment plus approval (section 7).
-- **MUST NOT** create nested `AGENTS.md` files, overwrite unrelated user changes, or perform destructive operations.
-- **MUST NOT** hardcode or commit secrets, and **MUST NOT** claim unimplemented domain features exist.
+- File and policy edit permissions, file safety, and Git hygiene follow `GUARDRAILS.md` sections 7 and 9 (linked, not restated here).
+- Secret and sensitive-data handling follow `GUARDRAILS.md` section 1; do not present planned features as implemented (`ARCHITECTURE.md` section 15).
 - **SHOULD** run focused build/test checks incrementally as implementation progresses.
 
 ## 9. Testing and verification
 
-- **MUST** run the relevant verification before declaring a change complete, selecting commands after inspecting project files and scripts (`AGENTS.md` section 6; `GUARDRAILS.md` section 8):
-  - Backend: `.NET restore`, `.NET build`, `.NET test` (`dotnet restore`, `dotnet build`, `dotnet test`; solution `AIEngineeringFactory.slnx`, pinned SDK `10.0.400`).
-  - Frontend: `npm` dependency installation when needed, Angular build (`npm run build` / `ng build`), Angular tests (`npm test` / `ng test`) when configured.
-- **MUST** add or update tests for new or changed behavior where a test framework exists (xUnit for backend, Vitest for frontend).
-- **MUST** inspect actual errors, fix root causes, and re-run verification after fixes; **MUST NOT** suppress failures, skip tests, or lower thresholds to force a green result.
-- **MUST NOT** claim a test passed unless it was actually executed successfully; report exact commands and observed results.
-- **MUST** verify behavior against acceptance criteria — a successful build alone does not prove completeness.
-- **SHOULD** include negative/security test cases (unauthorized access, malformed input, prompt-injection attempts) for new search or upload paths.
+Verification rules and commands live in `AGENTS.md` section 6, `GUARDRAILS.md` section 8, and `VERIFICATION.md` — linked here rather than duplicated.
+
+- **MUST** select and run the verification required for each affected area and risk level per `VERIFICATION.md` sections 3–6 (`GUARDRAILS.md` section 8): backend `VERIFICATION.md` section 4 (solution `AIEngineeringFactory.slnx`, SDK per `global.json`), frontend `VERIFICATION.md` section 5, documentation/policy changes `VERIFICATION.md` section 6.
+- **MUST** follow `VERIFICATION.md` sections 2, 8, and 9 and `GUARDRAILS.md` section 8 for test coverage, test honesty, root-cause fixes, re-verification after modifications, and evidence reporting.
 
 ## 10. Code review and quality checks
 
-- **MUST** self-review the full diff before finishing: inspect `git status` and `git diff` to confirm only intended files changed and no secrets, build artifacts, or unrelated edits are included.
-- **MUST** check that the change adheres to `ARCHITECTURE.md` boundaries and `GUARDRAILS.md` rules, and that no approval checkpoint was bypassed.
-- **MUST** check for formatting, naming, and convention consistency with surrounding code.
-- **MUST** confirm every claim in the completion report is backed by an executed command and observed result.
-- **SHOULD** request human review when the change is architectural, security-sensitive, or high-risk; **MUST NOT** merge without passing the required verification and review gates (`GUARDRAILS.md` section 9).
-- **SHOULD** use the configured Angular CLI MCP server or other project tooling only within the approval boundaries of `GUARDRAILS.md` section 13.
+Author self-review (preparation before handoff) and the independent review gate are different steps. Independent review rules — reviewer independence, checks, severities, and pass/fail — are defined in `REVIEW_POLICY.md` and are not duplicated here.
+
+- **MUST** self-review the full diff before finishing: inspect `git status` and `git diff` to confirm only intended files changed and no secrets, build artifacts, local settings, or unrelated edits are included (`GUARDRAILS.md` sections 1, 7).
+- **MUST** check that the change adheres to `ARCHITECTURE.md` boundaries and `GUARDRAILS.md` rules, and that no approval checkpoint was bypassed (section 7).
+- **MUST** check for formatting, naming, and convention consistency with surrounding code, and confirm every claim in the completion report is backed by an executed command and observed result (`VERIFICATION.md` section 8).
+- **MUST** obtain independent review per `REVIEW_POLICY.md` for changes subject to merge; a failed review counts toward the retry limit in `GUARDRAILS.md` section 10, and merging follows `GUARDRAILS.md` section 9 (human-only, PR-only, after verification and review pass).
+- **SHOULD** use the `@angular/cli mcp` server configured in `src/KnowledgeAssistant.Web/.vscode/mcp.json` (VS Code configuration, `npx -y @angular/cli mcp`) or other project tooling only if available/approved and within `GUARDRAILS.md` section 13.
 
 ## 11. Documentation updates
 
-- **MUST** update or add documentation when the task changes behavior, architecture, configuration, or developer-facing commands, so documentation reflects the **actual** implementation (per `ARCHITECTURE.md` section 15).
+- **MUST** update or add documentation when the task changes behavior, architecture, configuration, or developer-facing commands, so documentation reflects the **actual** implementation (per `ARCHITECTURE.md` section 15 and `VERIFICATION.md` section 6).
 - **MUST** clearly distinguish implemented from planned functionality and MUST NOT document invented classes, interfaces, services, or dependencies.
-- **MUST** preserve the root `AGENTS.md` and MUST NOT create nested `AGENTS.md` files.
-- **MUST** obtain explicit human approval before modifying `.harness/` policy documents (`ARCHITECTURE.md`, `GUARDRAILS.md`, this `WORKFLOW.md`, or other `.harness/` documents), and only when the task explicitly assigns policy editing (`GUARDRAILS.md` sections 7, 11).
-- **SHOULD** record notable architectural decisions for human review when a `DECISIONS.md` document is established, and **MUST NOT** automatically promote unverified observations into shared knowledge such as `MEMORY.md` or `LESSONS.md` (`GUARDRAILS.md` section 14).
-- When a task is documentation-only, **MUST NOT** modify application source code or project configuration.
+- File and policy edit permissions, including root `AGENTS.md` rules, follow `GUARDRAILS.md` section 7 (see section 7 above).
+- **SHOULD** record notable architectural decisions in `DECISIONS.md` for human review (governance in `DECISIONS.md` section 6), and follow `GUARDRAILS.md` section 14 on not promoting unverified observations into `MEMORY.md` or `LESSONS.md`.
 
 ## 12. Git workflow (branch, commit, push and merge)
 
-All Git rules below enforce `GUARDRAILS.md` sections 9 and 11; commit permission and push permission are distinct.
+Git branch, commit, push, pull-request, merge, and history rules are defined canonically in `GUARDRAILS.md` section 9 and autonomy boundaries in section 11; they are linked here, not repeated.
 
-- **MUST** work on the assigned feature branch or Git worktree; **MUST NOT** overwrite unrelated user changes.
-- **MUST** inspect `git status` and `git diff` before staging; **MUST NOT** stage secrets, tracked `obj/` files, `appsettings.Development.json` changes unrelated to the task, or other build artifacts (`GUARDRAILS.md` section 7).
-- **Commit:** **MUST** commit on the assigned feature branch within the assigned task scope; **MUST NOT** commit directly to `main` (or any protected branch) without explicit human approval, and **MUST NOT** commit when a task explicitly forbids it. Commit permission does **not** imply push permission.
-- **Push:** **MUST** push to the assigned feature branch only when authorized by the workflow, and **MUST NOT** push without passing required verification and review gates, when the workflow does not authorize it, or when a task explicitly forbids it.
-- **Merge:** **MUST NOT** merge into a protected branch without explicit human approval and without passing required verification and review gates.
-- **History:** **MUST NOT** force-push or rewrite shared Git history without explicit human approval.
-- **SHOULD** keep commits focused and meaningful, with concise commit messages describing intent and scope.
+- **MUST** follow `GUARDRAILS.md` sections 7, 9, and 11 for all pre-commit inspection, staging, branch, commit, push, pull-request, merge, and history actions (see also section 7 above).
 
 ## 13. Failure handling and escalation
 
-- **MUST** inspect actual errors, identify root causes, and fix them before re-running verification; **MUST NOT** mask errors, ignore exit codes, or paper over failing checks (`GUARDRAILS.md` section 14).
-- **MUST** report failures honestly with the exact command/error and whether verification succeeded; **MUST NOT** claim completion of unverified work.
-- **MUST** stop and report when blocked, when an approval is missing, or when the permitted retry limit is reached — do not loop indefinitely; **SHOULD** return to the relevant earlier stage (planning or implementation) once the cause is understood.
+- **MUST** follow `GUARDRAILS.md` section 14 and `VERIFICATION.md` section 9 for root-cause inspection, honest failure reporting, and re-verification after fixes.
+- **MUST** stop and report when blocked, when an approval is missing, or when the retry limit in `GUARDRAILS.md` section 10 is reached (do not start another attempt); **SHOULD** return to the relevant earlier stage (planning or implementation) only while attempts remain and the cause is understood.
 - **MUST** escalate to a human for the items in section 7 and any conflict between instructions (`GUARDRAILS.md` section 10).
-- **MUST NOT** promote unverified observations into shared engineering knowledge.
+- **MUST NOT** promote unverified observations into shared engineering knowledge (`AGENTS.md` section 9; `GUARDRAILS.md` section 14).
 
 ## 14. Task completion report
 
-- **MUST** provide the `AGENTS.md` completion report at the end of every task, containing all six mandatory items (per `GUARDRAILS.md` section 14):
-  1. **Summary of the implementation** — what was built or changed and why.
-  2. **Files created or modified** — exact paths.
-  3. **Tests and verification commands executed** — the exact commands run.
-  4. **Actual verification results** — observed outcomes, including pass/fail, with no unverified claims.
-  5. **Known limitations or unresolved issues** — blockers, gaps, and deviations.
-  6. **Potential lessons that could help future tasks** — observations to consider, not automatically promoted to shared knowledge.
-- **MUST** report exactly which approval checkpoints were required and whether approval was obtained.
-- **MUST NOT** claim any test passed without having executed it successfully, and **MUST NOT** automatically promote unverified observations into shared engineering knowledge.
+- **MUST** provide the six mandatory completion report items defined in `AGENTS.md` section 9 (linked in `GUARDRAILS.md` section 14), backed by the verification evidence rules in `VERIFICATION.md` section 8, and distinguish implementation completion from verification completion (`VERIFICATION.md` section 8).
+- **MUST** also report which approval checkpoints from section 7 applied to this task and whether human approval was obtained for each.
