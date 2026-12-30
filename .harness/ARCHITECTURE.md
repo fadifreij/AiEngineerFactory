@@ -29,7 +29,7 @@ flowchart LR
     Web -. "no integration yet<br/>(planned)" .-> Api["KnowledgeAssistant.Api<br/>(ASP.NET Core / .NET 10)"]
     Api --> Core["KnowledgeAssistant.Core<br/>(.NET 10 class library)"]
     Tests["KnowledgeAssistant.Core.Tests<br/>(xUnit)"] --> Core
-    Api -. "planned persistence (SQL Server);<br/>2025 Express + VECTOR Proposed only (DEC-007)" .-> Db[("SQL Server<br/>(planned, not configured)")]
+    Api -. "database choice accepted (DEC-007)<br/>implementation planned" .-> Db[("SQL Server 2025 Express + VECTOR<br/>(accepted choice, not configured or implemented)")]
 ```
 
 Solid arrows are actual compile-time relationships. Dotted arrows are planned or absent:
@@ -151,7 +151,9 @@ flowchart TD
 
 **Implemented:** None — no SQL Server NuGet packages or vector configuration exist.
 
-**Planned vs Proposed:** `AGENTS.md` specifies SQL Server generically for Database Search (and PDF document metadata if designed that way). SQL Server 2025 Express with `VECTOR` capabilities is a **Proposed, unconfirmed** target for vector/semantic search (`DECISIONS.md` DEC-007, status `Proposed`; open decision `OD-008`). Human review on 2026-12-30 did **not** confirm it. Embeddings generation, vector indexing, and citation retrieval (document/page) are all unimplemented.
+**Accepted database choice vs. planned implementation:** The database choice is **accepted** (`DECISIONS.md` DEC-007, status `Accepted`, confirmed by the human on 2026-12-30; `OD-008` closed in `DECISIONS.md` section 5.2). SQL Server 2025 Express with `VECTOR` capabilities is the approved target for persistence and vector/semantic search, and SQL Server is the approved database for Database Search generally (`AGENTS.md` specifies SQL Server generically). The approved local instance is `localhost\SQLEXPRESS` (version `17.0.1000.7`, Express Edition, where the human verified `VECTOR_DISTANCE` runs); the default instance `localhost` (SQL Server 2019, `15.0`) must **not** be used (no `VECTOR` type, holds unrelated databases).
+
+Accepting the database choice does **not** approve implementation or packages: new packages still require separate human approval (`GUARDRAILS.md` section 3), and **implementation is still only planned**. No SQL Server packages, `DbContext`, connection strings, or vector configuration exist yet, and embeddings generation, vector indexing, and citation retrieval (document/page) are all unimplemented. Open decisions `OD-006` (authentication/authorization/data-access model) and `OD-007` (PDF upload/storage/embeddings pipeline) remain open (`DECISIONS.md` section 4).
 
 ## 10. Testing strategy and test boundaries
 
@@ -217,6 +219,7 @@ flowchart TD
 - .NET 10 (`net10.0`) for all .NET projects; Angular 21 standalone with SSR/prerendering for the frontend; xUnit + Vitest for tests.
 - Dependency direction is inward to Core (satisfied today).
 - Solution uses the `.slnx` format.
+- SQL Server 2025 Express with `VECTOR` is the accepted database and vector-store choice (`DECISIONS.md` DEC-007 `Accepted`, confirmed 2026-12-30; OD-008 closed). Local target instance is `localhost\SQLEXPRESS` (`17.0.1000.7`, Express Edition); default instance `localhost` (SQL Server 2019, `15.0`) must not be used. Decision acceptance covers the **database choice only** — implementation is still planned and unimplemented, and package approvals follow `GUARDRAILS.md` section 3.
 
 **Resolved historical items (closed 2026-12-30, kept for traceability):**
 - **API spelling (`DECISIONS.md` DEC-012, closed OD-001):** `KnoledgeAssistant.Api` (missing `w`) was corrected to `KnowledgeAssistant.Api` — `.csproj` in `9433f16`, and `.slnx` entry, namespaces, `.http` filename, and `.http` variable in `13a404e`.
@@ -230,8 +233,8 @@ flowchart TD
 4. **Security not yet implemented:** no auth scheme/policies despite `UseAuthorization()`, `AllowedHosts: "*"`, no upload/PDF handling or prompt-injection controls.
 
 **Assumptions / undocumented areas:**
-- `AGENTS.md` says "SQL Server" generically. "SQL Server 2025 Express with VECTOR" is **Proposed only** (`DECISIONS.md` DEC-007) and not confirmed (`OD-008` open); it is not in configuration or code.
+- Implementation details of the accepted database choice (`DECISIONS.md` DEC-007 `Accepted`) are not in configuration or code yet: connection string values (secret rules in `GUARDRAILS.md` section 1), EF Core/provider packages (package approvals in `GUARDRAILS.md` section 3), schema design, vector index parameters, and embedding model are all still unimplemented/undecided. `AGENTS.md` also still names only "SQL Server" generically.
 - Deployment/runtime topology (`OD-009`), authentication model (`OD-006`), PDF storage/upload/embedding pipeline (`OD-007`), and authorization model for Database Search (`OD-006`) are not yet specified (`DECISIONS.md` section 4).
 - Root `AGENTS.md` heading line 2 is `# AI Engineering Factory — Agent Instructions` with a real UTF-8 em dash (verified in working tree and `git show 7f68731:AGENTS.md`). An earlier note about a `?"` character reflected console display encoding, not file content, and is corrected here.
 
-**Future evolution:** implement Core domain/application abstractions first (independent of infrastructure), then persistence and search infrastructure once open decisions (`OD-006`–`OD-008`) are confirmed (SQL Server is the planned database; 2025 Express + VECTOR only if DEC-007 is confirmed), then API endpoints with authorization and parameterized queries, then Angular UI for the two separate search experiences, with CI/CD and hosting topology decided under `OD-009`. The `.harness/` documents already exist; use `AGENTS.md` section 8 to find the relevant ones.
+**Future evolution:** implement Core domain/application abstractions first (independent of infrastructure), then persistence and search infrastructure using the accepted SQL Server 2025 Express + VECTOR database choice (`DECISIONS.md` DEC-007 `Accepted`, OD-008 closed — database choice accepted, implementation still planned) once still-open decisions `OD-006` and `OD-007` are resolved and required packages are approved (`GUARDRAILS.md` section 3), then API endpoints with authorization and parameterized queries, then Angular UI for the two separate search experiences, with CI/CD and hosting topology decided under `OD-009`. The `.harness/` documents already exist; use `AGENTS.md` section 8 to find the relevant ones.
