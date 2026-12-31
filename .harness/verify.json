@@ -1,0 +1,13 @@
+{
+  "checks": [
+    { "name": "backend-restore", "group": "backend", "dir": ".", "run": "dotnet restore AIEngineeringFactory.slnx" },
+    { "name": "backend-format", "group": "backend", "dir": ".", "run": "dotnet format AIEngineeringFactory.slnx --verify-no-changes --no-restore", "needs": "backend-restore" },
+    { "name": "backend-build", "group": "backend", "dir": ".", "run": "dotnet build AIEngineeringFactory.slnx --no-restore -warnaserror", "needs": "backend-restore" },
+    { "name": "backend-test", "group": "backend", "dir": ".", "run": "dotnet test AIEngineeringFactory.slnx --no-build", "needs": "backend-build" },
+    { "name": "web-install", "group": "frontend", "dir": "src/KnowledgeAssistant.Web", "run": "npm ci" },
+    { "name": "web-format", "group": "frontend", "dir": "src/KnowledgeAssistant.Web", "run": "npx prettier --check src", "needs": "web-install" },
+    { "name": "web-lint", "group": "frontend", "dir": "src/KnowledgeAssistant.Web", "run": "npx ng lint", "needs": "web-install" },
+    { "name": "web-build", "group": "frontend", "dir": "src/KnowledgeAssistant.Web", "run": "npm run build", "needs": "web-install" },
+    { "name": "web-test", "group": "frontend", "dir": "src/KnowledgeAssistant.Web", "run": "npm test -- --watch=false", "needs": "web-install" }
+  ]
+}

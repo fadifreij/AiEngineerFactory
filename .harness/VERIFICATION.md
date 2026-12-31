@@ -8,6 +8,8 @@ Its purpose is to ensure that changes are tested, validated, and reviewed before
 
 Verification MUST be appropriate to the type, scope, and risk of the change.
 
+`powershell -NoProfile -File scripts/verify.ps1` is the standard check for the repository. It runs every check defined in `.harness/verify.json` and passes only when all of them pass. Checks and their commands are listed only in `.harness/verify.json`; this document does not duplicate them.
+
 This document applies to all AI coding agents and supplements:
 
 - Root `AGENTS.md`
@@ -64,16 +66,7 @@ Agents MUST inspect the actual project files and scripts before selecting comman
 - Solution: `AIEngineeringFactory.slnx` (pinned .NET SDK `10.0.400` via `global.json`).
 - Projects: `src/KnowledgeAssistant.Core`, `src/KnowledgeAssistant.Api`, `tests/KnowledgeAssistant.Core.Tests` (xUnit); `src/KnowledgeAssistant.Web` is not in the solution.
 
-Solution-level verification is the standard reference:
-
-```bash
-dotnet restore AIEngineeringFactory.slnx
-dotnet build AIEngineeringFactory.slnx --no-restore
-dotnet test AIEngineeringFactory.slnx --no-build
-```
-
-- **Solution-level verification** uses `AIEngineeringFactory.slnx` as shown above.
-- **Project-level verification** targets affected project(s) and relevant tests for smaller, focused changes.
+Run the standard check (`powershell -NoProfile -File scripts/verify.ps1`, or `-Group backend`) for the authoritative list of backend checks and commands in `.harness/verify.json`.
 
 Agents MUST:
 
@@ -98,13 +91,7 @@ Agents MUST inspect `src/KnowledgeAssistant.Web/package.json` and `angular.json`
 
 - Angular 21 standalone with SSR/prerender; Vitest via `@angular/build:unit-test`; `npm` is the package manager.
 
-Relevant commands (run as applicable to the change):
-
-- `npm ci` — preferred reproducible dependency installation when a valid `package-lock.json` exists.
-- `npm install` — only when justified by the repository state and permitted by `GUARDRAILS.md`.
-- `npm run build` (`ng build`) — Angular build.
-- `npm test` (`ng test`) — Angular unit tests when configured.
-- `npm run serve:ssr:knowledge-assistant-web` — only when verifying SSR runtime behavior locally.
+Run the standard check (`powershell -NoProfile -File scripts/verify.ps1`, or `-Group frontend`) for the authoritative list of frontend checks and commands in `.harness/verify.json`.
 
 Agents MUST:
 

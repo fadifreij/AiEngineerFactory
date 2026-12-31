@@ -78,3 +78,6 @@ appsettings.Local.json
 # obj
 **/obj/
 **/bin/
+
+# Harness verification runs
+.harness/runs/

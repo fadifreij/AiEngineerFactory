@@ -33,4 +33,4 @@ List the approval checkpoints from `WORKFLOW.md` section 7 that apply to this ta
 
 ## Checks
 
-List the exact commands required by `VERIFICATION.md` for the affected areas (see `VERIFICATION.md` sections 4–6 and 8–9) and how each acceptance criterion above is proven. Do not assume a repo-wide verify script exists; none exists in this repository today.
+Run the standard gate command `powershell -NoProfile -File scripts/verify.ps1` (checks are listed in `.harness/verify.json`; see `VERIFICATION.md`) and explain how each acceptance criterion above is proven.
