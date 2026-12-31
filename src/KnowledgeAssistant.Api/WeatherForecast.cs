@@ -1,4 +1,4 @@
-namespace KnoledgeAssistant.Api;
+namespace KnowledgeAssistant.Api;
 
 public class WeatherForecast
 {

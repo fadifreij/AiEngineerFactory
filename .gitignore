@@ -78,4 +78,3 @@ appsettings.Local.json
 # obj
 **/obj/
 **/bin/
-src/KnowledgeAssistant.Api/obj/

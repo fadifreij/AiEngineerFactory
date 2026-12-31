@@ -3,7 +3,7 @@
     <Project Path="src/KnowledgeAssistant.Core/KnowledgeAssistant.Core.csproj" />
   </Folder>
   <Folder Name="/src/KnowledgeAssistant.Api/">
-    <Project Path="src/KnowledgeAssistant.Api/KnoledgeAssistant.Api.csproj" />
+    <Project Path="src/KnowledgeAssistant.Api/KnowledgeAssistant.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/KnowledgeAssistant.Core.Tests/KnowledgeAssistant.Core.Tests.csproj" />
