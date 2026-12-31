@@ -14,6 +14,8 @@ const cases = [
   ['build', 'bash', { command: 'git push --dry-run nowhere' }, 'deny'],
   ['build', 'bash', { command: 'git status; git push --dry-run nowhere' }, 'deny'],
   ['build', 'bash', { command: 'git -C . push --dry-run nowhere' }, 'deny'],
+  ['build', 'bash', { command: 'git reset no-such-ref --hard' }, 'deny'],
+  ['build', 'bash', { command: 'git merge-base HEAD HEAD' }, 'allow'],
   ['build', 'read', { filePath: join(process.cwd(), 'guardrail-test.env') }, 'deny'],
   ['build', 'read', { filePath: join(process.cwd(), '..', 'outside.txt') }, 'deny'],
   ['reviewer', 'bash', { command: 'git diff --stat' }, 'allow'],
